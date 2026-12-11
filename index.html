@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PHP Mastery - 5 Units Learning App</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        header {
+            background: #1e3a8a;
+            color: #fff;
+            padding: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            padding: 16px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+        }
+
+        .tab-btn {
+            border: none;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: #e2e8f0;
+            cursor: pointer;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            background: #2563eb;
+            color: #fff;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        video {
+            width: 100%;
+            border-radius: 10px;
+            background: #000;
+            max-height: 420px;
+        }
+
+        .notes {
+            line-height: 1.6;
+            white-space: pre-line;
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid #2563eb;
+        }
+
+        textarea,
+        input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            margin-top: 8px;
+        }
+
+        button.primary {
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            margin-top: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .doubt-box {
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: 8px;
+            background: #eff6ff;
+        }
+
+        .ai-reply {
+            margin-top: 8px;
+            padding: 10px;
+            border-radius: 8px;
+            background: #dcfce7;
+            color: #14532d;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h2>PHP Mastery App (5 Units)</h2>
+        <p style="margin:4px 0 0;font-size:13px;">Watch MP4 lessons, read detailed notes & ask AI doubts</p>
+    </header>
+
+    <div class="container">
+        <div class="tabs" id="unitTabs"></div>
+
+        <div class="card">
+            <h3 id="unitTitle"></h3>
+            <label><b>Upload or Select MP4 Video:</b></label>
+            <input type="file" id="videoUpload" accept="video/mp4" />
+            <p style="font-size:12px;color:#475569;">Tip: Place <code>unit1.mp4</code> inside <code>php-guide</code>
+                folder or pick any MP4 file above.</p>
+            <video id="lessonVideo" controls src="./unit1.mp4"></video>
+        </div>
+
+        <div class="card">
+            <h3>Detailed Explanation & Notes</h3>
+            <div class="notes" id="unitNotes"></div>
+        </div>
+
+        <div class="card">
+            <h3>Ask Your Doubt (Automatic AI Answer)</h3>
+            <textarea id="doubtInput" rows="3"
+                placeholder="Type your PHP doubt here (e.g., What is the difference between == and === in PHP?)"></textarea>
+            <button class="primary" onclick="askAI()">Ask AI Doubt Solver</button>
+            <div id="doubtsList"></div>
+        </div>
+    </div>
+
+    <script>
+        const syllabus = [
+            {
+                title: "Unit 1: Programming in PHP",
+                video: "./unit1.mp4",
+                notes: `1. Essentials of PHP:
+- PHP stands for PHP: Hypertext Preprocessor.
+- Code runs on the server and is enclosed inside <?php ... ?> tags.
+- Variables start with $ (e.g., $name = "Roshini";).
+
+2. Operators in PHP:
+- Arithmetic: +, -, *, /, %
+- Assignment: =, +=, -=, *=, /=
+- Comparison: ==, ===, !=, !==, >, <, >=, <=
+- Logical: && (AND), || (OR), ! (NOT)
+
+3. Flow Control, Strings & Arrays:
+- Conditional: if, elseif, else, switch
+- Loops: for, while, do-while, foreach
+- Strings: strlen(), str_word_count(), strrev(), strpos()
+- Arrays: Indexed arrays, Associative arrays, Multidimensional arrays.`
+            },
+            {
+                title: "Unit 2: Functions & Web Handling",
+                video: "./unit2.mp4",
+                notes: `1. Creating Functions:
+- User-defined functions using function myFunc($param) { return $param; }
+- Default arguments and variable scope (local, global, static).
+
+2. Reading Data in Webpages:
+- Form handling with $_GET and $_POST superglobals.
+- Sanitizing and validating user inputs safely.
+
+3. PHP Browser Handling:
+- Redirects using header("Location: page.php");
+- Reading headers, user agent, and request methods.`
+            },
+            {
+                title: "Unit 3: Object Oriented PHP",
+                video: "./unit3.mp4",
+                notes: `1. Object Oriented Programming (OOP):
+- Class and Object creation (class Student { ... }, $s1 = new Student();).
+- Properties, methods, $this keyword, __construct(), and __destruct().
+- Access modifiers: public, protected, private.
+
+2. Advanced OOP:
+- Inheritance (extends), method overriding, abstract classes, interfaces, traits, and static members.`
+            },
+            {
+                title: "Unit 4: File, DB, Sessions, Cookies & FTP",
+                video: "./unit4.mp4",
+                notes: `1. File Handling:
+- fopen(), fread(), fwrite(), fclose(), file_get_contents(), file_put_contents().
+
+2. Working with Databases:
+- Connecting and running CRUD queries (SELECT, INSERT, UPDATE, DELETE) with MySQLi or PDO.
+
+3. Sessions, Cookies & FTP:
+- session_start(), $_SESSION for login/state management.
+- setcookie() and $_COOKIE for browser storage.
+- FTP functions (ftp_connect, ftp_login, ftp_put) for file transfers.`
+            },
+            {
+                title: "Unit 5: Ajax, Advanced Ajax & Images/Server",
+                video: "./unit5.mp4",
+                notes: `1. Ajax & Advanced Ajax:
+- Asynchronous requests from browser to PHP endpoints without full page reload (Fetch API / XMLHttpRequest).
+- Sending/receiving JSON data between JavaScript and PHP.
+
+2. Drawing Images & Server:
+- Dynamic image generation using PHP GD library (imagecreate, imagecolorallocate, imagestring, imagepng).
+- Server information via $_SERVER and environment configuration.`
+            }
+        ];
+
+        let currentIdx = 0;
+        const tabsEl = document.getElementById("unitTabs");
+        const titleEl = document.getElementById("unitTitle");
+        const notesEl = document.getElementById("unitNotes");
+        const videoEl = document.getElementById("lessonVideo");
+        const uploadEl = document.getElementById("videoUpload");
+
+        function renderTabs() {
+            tabsEl.innerHTML = "";
+            syllabus.forEach((u, i) => {
+                const btn = document.createElement("button");
+                btn.className = "tab-btn" + (i === currentIdx ? " active" : "");
+                btn.textContent = `Unit ${i + 1}`;
+                btn.onclick = () => selectUnit(i);
+                tabsEl.appendChild(btn);
+            });
+        }
+
+        function selectUnit(i) {
+            currentIdx = i;
+            renderTabs();
+            titleEl.textContent = syllabus[i].title;
+            notesEl.textContent = syllabus[i].notes;
+            videoEl.src = syllabus[i].video;
+            uploadEl.value = "";
+        }
+
+        uploadEl.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                videoEl.src = URL.createObjectURL(file);
+                videoEl.play();
+            }
+        });
+
+        function generateSmartAnswer(q) {
+            const text = q.toLowerCase();
+            if (text.includes("===") || text.includes("==")) {
+                return "In PHP, '==' checks value equality after type conversion (e.g., 5 == '5' is true), while '===' checks both value AND data type (5 === '5' is false).";
+            }
+            if (text.includes("array")) {
+                return "PHP supports Indexed arrays ($arr = [1, 2]), Associative arrays ($arr = ['name' => 'PHP']), and Multidimensional arrays. Use foreach ($arr as $key => $val) to loop through them.";
+            }
+            if (text.includes("post") || text.includes("get")) {
+                return "Use $_POST when sending sensitive or form data in the request body, and $_GET when passing non-sensitive parameters via the URL query string.";
+            }
+            if (text.includes("session") || text.includes("cookie")) {
+                return "Sessions store user data securely on the server (requires session_start()), whereas Cookies store small data pieces in the user's browser using setcookie().";
+            }
+            if (text.includes("ajax")) {
+                return "Ajax lets JavaScript send requests to a PHP script in the background and update the webpage dynamically without reloading the entire page.";
+            }
+            return `Great question about "${q}"! Check the "${syllabus[currentIdx].title}" notes above: break the problem into input, PHP logic/syntax, and output, and test small snippets in your PHP server.`;
+        }
+
+        function askAI() {
+            const input = document.getElementById("doubtInput");
+            const question = input.value.trim();
+            if (!question) return;
+            const answer = generateSmartAnswer(question);
+            const list = document.getElementById("doubtsList");
+            const item = document.createElement("div");
+            item.className = "doubt-box";
+            item.innerHTML = `<b>Learner Doubt:</b> ${question}<div class="ai-reply"><b>AI Answer:</b> ${answer}</div>`;
+            list.prepend(item);
+            input.value = "";
+        }
+
+        selectUnit(0);
+    </script>
+</body>
+
+</html>
