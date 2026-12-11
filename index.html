@@ -27,7 +27,7 @@
         }
 
         .container {
-            max-width: 900px;
+            max-width: 920px;
             margin: auto;
             padding: 16px;
         }
@@ -54,37 +54,72 @@
             color: #fff;
         }
 
-        .card {
+        .unit-banner {
             background: #fff;
             border-radius: 12px;
             padding: 16px;
             margin-top: 14px;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            border-left: 5px solid #1e3a8a;
+        }
+
+        .topic-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .topic-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .topic-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: bold;
         }
 
         video {
             width: 100%;
             border-radius: 10px;
             background: #000;
-            max-height: 420px;
+            max-height: 380px;
+            margin-top: 10px;
         }
 
         .notes {
-            line-height: 1.6;
+            margin-top: 12px;
+            line-height: 1.65;
             white-space: pre-line;
             background: #f8fafc;
-            padding: 12px;
+            padding: 14px;
             border-radius: 8px;
             border-left: 4px solid #2563eb;
         }
 
         textarea,
-        input {
+        input[type="text"],
+        input[type="password"] {
             width: 100%;
             padding: 10px;
             border-radius: 8px;
             border: 1px solid #cbd5e1;
             margin-top: 8px;
+        }
+
+        input[type="file"] {
+            margin-top: 6px;
+            font-size: 13px;
         }
 
         button.primary {
@@ -98,6 +133,18 @@
             font-weight: bold;
         }
 
+        button.secondary {
+            background: #e2e8f0;
+            color: #1e293b;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-top: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
         .doubt-box {
             margin-top: 14px;
             padding: 12px;
@@ -107,10 +154,26 @@
 
         .ai-reply {
             margin-top: 8px;
-            padding: 10px;
+            padding: 12px;
             border-radius: 8px;
             background: #dcfce7;
             color: #14532d;
+            white-space: pre-line;
+            line-height: 1.55;
+        }
+
+        .api-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .api-row input {
+            flex: 1;
+            min-width: 220px;
+            margin-top: 0;
         }
     </style>
 </head>
@@ -118,31 +181,41 @@
 <body>
     <header>
         <h2>PHP Mastery App (5 Units)</h2>
-        <p style="margin:4px 0 0;font-size:13px;">Watch MP4 lessons, read detailed notes & ask AI doubts</p>
+        <p style="margin:4px 0 0;font-size:13px;">Topic-wise MP4 lessons, clear explanations & automatic AI doubt solver
+        </p>
     </header>
 
     <div class="container">
         <div class="tabs" id="unitTabs"></div>
 
-        <div class="card">
-            <h3 id="unitTitle"></h3>
-            <label><b>Upload or Select MP4 Video:</b></label>
-            <input type="file" id="videoUpload" accept="video/mp4" />
-            <p style="font-size:12px;color:#475569;">Tip: Place <code>unit1.mp4</code> inside <code>php-guide</code>
-                folder or pick any MP4 file above.</p>
-            <video id="lessonVideo" controls src="./unit1.mp4"></video>
+        <div class="unit-banner">
+            <h2 id="unitMainTitle" style="margin:0;"></h2>
+            <p id="unitSubtitle" style="margin:6px 0 0;color:#475569;font-size:14px;"></p>
         </div>
 
-        <div class="card">
-            <h3>Detailed Explanation & Notes</h3>
-            <div class="notes" id="unitNotes"></div>
-        </div>
+        <div id="topicsContainer"></div>
 
-        <div class="card">
+        <div class="topic-card">
             <h3>Ask Your Doubt (Automatic AI Answer)</h3>
+            <p style="margin:4px 0 8px;font-size:13px;color:#475569;">
+                Ask any PHP doubt below. Works offline/instantly with built-in PHP AI, or add a Gemini API key for live
+                AI answers on any custom question.
+            </p>
+
+            <details>
+                <summary style="cursor:pointer;font-size:13px;font-weight:bold;color:#1e3a8a;">Optional: Connect Gemini
+                    API Key for Live AI Answers</summary>
+                <div class="api-row">
+                    <input type="password" id="geminiKeyInput"
+                        placeholder="Paste Gemini API key (optional, saved in browser)" />
+                    <button type="button" class="secondary" onclick="saveApiKey()">Save Key</button>
+                </div>
+                <div id="apiKeyStatus" style="font-size:12px;color:#475569;margin-top:6px;"></div>
+            </details>
+
             <textarea id="doubtInput" rows="3"
-                placeholder="Type your PHP doubt here (e.g., What is the difference between == and === in PHP?)"></textarea>
-            <button class="primary" onclick="askAI()">Ask AI Doubt Solver</button>
+                placeholder="Type your PHP doubt here (e.g., What is speech/text-to-speech in PHP, how do operators work, what is $_POST?)"></textarea>
+            <button type="button" class="primary" id="askBtn" onclick="askAI()">Ask AI Doubt Solver</button>
             <div id="doubtsList"></div>
         </div>
     </div>
@@ -151,147 +224,314 @@
         const syllabus = [
             {
                 title: "Unit 1: Programming in PHP",
-                video: "./unit1.mp4",
-                notes: `1. Essentials of PHP:
-- PHP stands for PHP: Hypertext Preprocessor.
-- Code runs on the server and is enclosed inside <?php ... ?> tags.
-- Variables start with $ (e.g., $name = "Roshini";).
-
-2. Operators in PHP:
-- Arithmetic: +, -, *, /, %
-- Assignment: =, +=, -=, *=, /=
-- Comparison: ==, ===, !=, !==, >, <, >=, <=
-- Logical: && (AND), || (OR), ! (NOT)
-
-3. Flow Control, Strings & Arrays:
-- Conditional: if, elseif, else, switch
-- Loops: for, while, do-while, foreach
-- Strings: strlen(), str_word_count(), strrev(), strpos()
-- Arrays: Indexed arrays, Associative arrays, Multidimensional arrays.`
+                subtitle: "Essentials of PHP, Operators, Flow Control, Strings & Arrays",
+                topics: [
+                    {
+                        badge: "Unit 1 • Topic 1",
+                        name: "Essentials of PHP",
+                        defaultVideo: "./essentials.mp4",
+                        hint: "Place essentials.mp4 inside php-guide folder or choose a video file below.",
+                        notes: `Essentials of PHP:
+• PHP stands for PHP: Hypertext Preprocessor — a server-side scripting language used to build dynamic web pages.
+• PHP code is written inside <?php ... ?> tags and runs on the server before sending HTML to the browser.
+• Every variable in PHP starts with a $ sign (for example: $course = "PHP"; $unit = 1;).
+• Use echo or print to display output on the webpage.`
+                    },
+                    {
+                        badge: "Unit 1 • Topic 2",
+                        name: "Operators in PHP",
+                        defaultVideo: "./operators.mp4",
+                        hint: "Place operators.mp4 inside php-guide folder or choose a video file below.",
+                        notes: `Operators in PHP:
+• Arithmetic Operators: + (addition), - (subtraction), * (multiplication), / (division), % (modulus/remainder), ** (exponent).
+• Assignment Operators: =, +=, -=, *=, /=, %= (used to assign and update variable values).
+• Comparison Operators: == (equal value), === (identical value & type), != or <> (not equal), !==, >, <, >=, <=.
+• Logical Operators: && (AND), || (OR), ! (NOT) — used to combine conditions.`
+                    },
+                    {
+                        badge: "Unit 1 • Topic 3",
+                        name: "Flow Control, Strings & Arrays",
+                        defaultVideo: "./unit1-flow-strings-arrays.mp4",
+                        hint: "Upload or choose an MP4 video for Flow Control, Strings & Arrays.",
+                        notes: `Flow Control, Strings & Arrays:
+• Conditional Statements: if, elseif, else, and switch execute code based on conditions.
+• Loops: for, while, do-while, and foreach repeat code blocks efficiently.
+• String Functions: strlen() finds length, str_word_count() counts words, strrev() reverses text, strpos() searches text.
+• Arrays: Indexed arrays ($a = [10, 20]), Associative arrays ($user = ["name" => "Roshini"]), and Multidimensional arrays.`
+                    }
+                ]
             },
             {
                 title: "Unit 2: Functions & Web Handling",
-                video: "./unit2.mp4",
-                notes: `1. Creating Functions:
-- User-defined functions using function myFunc($param) { return $param; }
-- Default arguments and variable scope (local, global, static).
-
-2. Reading Data in Webpages:
-- Form handling with $_GET and $_POST superglobals.
-- Sanitizing and validating user inputs safely.
-
-3. PHP Browser Handling:
-- Redirects using header("Location: page.php");
-- Reading headers, user agent, and request methods.`
+                subtitle: "Creating Functions, Reading Data in Webpages & PHP Browser Handling",
+                topics: [
+                    {
+                        badge: "Unit 2 • Topic 1",
+                        name: "Creating Functions",
+                        defaultVideo: "./unit2-functions.mp4",
+                        hint: "Upload or choose an MP4 video for Creating Functions.",
+                        notes: `Creating Functions:
+• Define reusable blocks using function add($a, $b) { return $a + $b; }.
+• Functions can accept parameters, use default values, and return results.
+• Variable scope determines where variables can be accessed (local, global, static).`
+                    },
+                    {
+                        badge: "Unit 2 • Topic 2",
+                        name: "Reading Data in Webpages & PHP Browser Handling",
+                        defaultVideo: "./unit2-web-browser.mp4",
+                        hint: "Upload or choose an MP4 video for Webpage Data & Browser Handling.",
+                        notes: `Reading Data in Webpages & Browser Handling:
+• Form inputs are read using $_GET (URL parameters) and $_POST (form body data).
+• Always sanitize and validate user input using htmlspecialchars() or filter_input().
+• Browser control includes redirects with header("Location: dashboard.php"); and reading request/header info.`
+                    }
+                ]
             },
             {
                 title: "Unit 3: Object Oriented PHP",
-                video: "./unit3.mp4",
-                notes: `1. Object Oriented Programming (OOP):
-- Class and Object creation (class Student { ... }, $s1 = new Student();).
-- Properties, methods, $this keyword, __construct(), and __destruct().
-- Access modifiers: public, protected, private.
-
-2. Advanced OOP:
-- Inheritance (extends), method overriding, abstract classes, interfaces, traits, and static members.`
+                subtitle: "Object Oriented Programming & Advanced OOP",
+                topics: [
+                    {
+                        badge: "Unit 3 • Topic 1",
+                        name: "Object Oriented Programming (OOP)",
+                        defaultVideo: "./unit3-oop.mp4",
+                        hint: "Upload or choose an MP4 video for OOP.",
+                        notes: `Object Oriented Programming:
+• A class is a blueprint (class Student { public $name; }), and an object is created with new Student().
+• __construct() runs automatically when an object is created; __destruct() runs when destroyed.
+• Access modifiers: public (accessible everywhere), protected (class & subclasses), private (only inside the class).`
+                    },
+                    {
+                        badge: "Unit 3 • Topic 2",
+                        name: "Advanced OOP",
+                        defaultVideo: "./unit3-advanced-oop.mp4",
+                        hint: "Upload or choose an MP4 video for Advanced OOP.",
+                        notes: `Advanced OOP:
+• Inheritance lets a child class extend a parent class using the extends keyword.
+• Abstract classes and interfaces enforce method structure across classes.
+• Traits allow reusing methods across multiple classes, and static properties/methods belong to the class itself.`
+                    }
+                ]
             },
             {
-                title: "Unit 4: File, DB, Sessions, Cookies & FTP",
-                video: "./unit4.mp4",
-                notes: `1. File Handling:
-- fopen(), fread(), fwrite(), fclose(), file_get_contents(), file_put_contents().
-
-2. Working with Databases:
-- Connecting and running CRUD queries (SELECT, INSERT, UPDATE, DELETE) with MySQLi or PDO.
-
-3. Sessions, Cookies & FTP:
-- session_start(), $_SESSION for login/state management.
-- setcookie() and $_COOKIE for browser storage.
-- FTP functions (ftp_connect, ftp_login, ftp_put) for file transfers.`
+                title: "Unit 4: Storage, Databases & Networking",
+                subtitle: "File Handling, Working with Databases, Sessions, Cookies & FTP",
+                topics: [
+                    {
+                        badge: "Unit 4 • Topic 1",
+                        name: "File Handling & Working with Databases",
+                        defaultVideo: "./unit4-files-db.mp4",
+                        hint: "Upload or choose an MP4 video for File Handling & Databases.",
+                        notes: `File Handling & Databases:
+• Use fopen(), fread(), fwrite(), fclose() or file_get_contents() / file_put_contents() to read and write files.
+• Connect to databases using MySQLi or PDO and run SQL queries (SELECT, INSERT, UPDATE, DELETE) safely.`
+                    },
+                    {
+                        badge: "Unit 4 • Topic 2",
+                        name: "Sessions, Cookies & FTP",
+                        defaultVideo: "./unit4-sessions-cookies-ftp.mp4",
+                        hint: "Upload or choose an MP4 video for Sessions, Cookies & FTP.",
+                        notes: `Sessions, Cookies & FTP:
+• Start a session with session_start() and store server-side user data in $_SESSION.
+• Store small browser data using setcookie("name", "value", time() + 3600) and read via $_COOKIE.
+• Transfer files to remote servers using PHP FTP functions like ftp_connect(), ftp_login(), and ftp_put().`
+                    }
+                ]
             },
             {
-                title: "Unit 5: Ajax, Advanced Ajax & Images/Server",
-                video: "./unit5.mp4",
-                notes: `1. Ajax & Advanced Ajax:
-- Asynchronous requests from browser to PHP endpoints without full page reload (Fetch API / XMLHttpRequest).
-- Sending/receiving JSON data between JavaScript and PHP.
-
-2. Drawing Images & Server:
-- Dynamic image generation using PHP GD library (imagecreate, imagecolorallocate, imagestring, imagepng).
-- Server information via $_SERVER and environment configuration.`
+                title: "Unit 5: Asynchronous PHP & Graphics",
+                subtitle: "Ajax, Advanced Ajax, Drawing Images & Server",
+                topics: [
+                    {
+                        badge: "Unit 5 • Topic 1",
+                        name: "Ajax & Advanced Ajax",
+                        defaultVideo: "./unit5-ajax.mp4",
+                        hint: "Upload or choose an MP4 video for Ajax.",
+                        notes: `Ajax & Advanced Ajax:
+• Ajax sends background HTTP requests from JavaScript (fetch() or XMLHttpRequest) to PHP without reloading the page.
+• PHP processes the request and returns JSON or text responses (json_encode($data)) to update the UI dynamically.`
+                    },
+                    {
+                        badge: "Unit 5 • Topic 2",
+                        name: "Drawing Images & Server",
+                        defaultVideo: "./unit5-images-server.mp4",
+                        hint: "Upload or choose an MP4 video for Drawing Images & Server.",
+                        notes: `Drawing Images & Server:
+• PHP's GD library creates and edits images dynamically (imagecreate(), imagecolorallocate(), imagestring(), imagepng()).
+• Inspect server paths, host details, and request data using the $_SERVER superglobal.`
+                    }
+                ]
             }
         ];
 
-        let currentIdx = 0;
+        let currentUnitIdx = 0;
         const tabsEl = document.getElementById("unitTabs");
-        const titleEl = document.getElementById("unitTitle");
-        const notesEl = document.getElementById("unitNotes");
-        const videoEl = document.getElementById("lessonVideo");
-        const uploadEl = document.getElementById("videoUpload");
+        const unitMainTitleEl = document.getElementById("unitMainTitle");
+        const unitSubtitleEl = document.getElementById("unitSubtitle");
+        const topicsContainerEl = document.getElementById("topicsContainer");
+        const keyInputEl = document.getElementById("geminiKeyInput");
+        const keyStatusEl = document.getElementById("apiKeyStatus");
+
+        function initApiKeyUI() {
+            const saved = localStorage.getItem("gemini_api_key") || "";
+            keyInputEl.value = saved;
+            keyStatusEl.textContent = saved
+                ? "Gemini API key saved. Custom questions will use live AI."
+                : "Using built-in PHP AI solver (no key required).";
+        }
+
+        function saveApiKey() {
+            const val = keyInputEl.value.trim();
+            if (val) {
+                localStorage.setItem("gemini_api_key", val);
+            } else {
+                localStorage.removeItem("gemini_api_key");
+            }
+            initApiKeyUI();
+        }
 
         function renderTabs() {
             tabsEl.innerHTML = "";
-            syllabus.forEach((u, i) => {
+            syllabus.forEach((u, idx) => {
                 const btn = document.createElement("button");
-                btn.className = "tab-btn" + (i === currentIdx ? " active" : "");
-                btn.textContent = `Unit ${i + 1}`;
-                btn.onclick = () => selectUnit(i);
+                btn.type = "button";
+                btn.className = "tab-btn" + (idx === currentUnitIdx ? " active" : "");
+                btn.textContent = `Unit ${idx + 1}`;
+                btn.onclick = () => selectUnit(idx);
                 tabsEl.appendChild(btn);
             });
         }
 
-        function selectUnit(i) {
-            currentIdx = i;
+        function selectUnit(idx) {
+            currentUnitIdx = idx;
             renderTabs();
-            titleEl.textContent = syllabus[i].title;
-            notesEl.textContent = syllabus[i].notes;
-            videoEl.src = syllabus[i].video;
-            uploadEl.value = "";
+            const unit = syllabus[idx];
+            unitMainTitleEl.textContent = unit.title;
+            unitSubtitleEl.textContent = unit.subtitle;
+            topicsContainerEl.innerHTML = "";
+
+            unit.topics.forEach((topic, tIdx) => {
+                const card = document.createElement("div");
+                card.className = "topic-card";
+
+                const header = document.createElement("div");
+                header.className = "topic-header";
+                header.innerHTML = `<h3 style="margin:0;">${topic.name}</h3><span class="topic-badge">${topic.badge}</span>`;
+
+                const label = document.createElement("label");
+                label.innerHTML = `<b>Upload MP4 Video for ${topic.name}:</b>`;
+
+                const fileInput = document.createElement("input");
+                fileInput.type = "file";
+                fileInput.accept = "video/mp4";
+
+                const hint = document.createElement("div");
+                hint.style.cssText = "font-size:12px;color:#64748b;margin-top:4px;";
+                hint.textContent = topic.hint;
+
+                const video = document.createElement("video");
+                video.controls = true;
+                video.src = topic.defaultVideo;
+
+                fileInput.addEventListener("change", (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        video.src = URL.createObjectURL(file);
+                        video.play().catch(() => { });
+                    }
+                });
+
+                const notes = document.createElement("div");
+                notes.className = "notes";
+                notes.textContent = topic.notes;
+
+                card.appendChild(header);
+                card.appendChild(label);
+                card.appendChild(fileInput);
+                card.appendChild(hint);
+                card.appendChild(video);
+                card.appendChild(notes);
+                topicsContainerEl.appendChild(card);
+            });
         }
 
-        uploadEl.addEventListener("change", (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                videoEl.src = URL.createObjectURL(file);
-                videoEl.play();
-            }
-        });
-
-        function generateSmartAnswer(q) {
+        function generateLocalPHPAnswer(q) {
             const text = q.toLowerCase();
-            if (text.includes("===") || text.includes("==")) {
-                return "In PHP, '==' checks value equality after type conversion (e.g., 5 == '5' is true), while '===' checks both value AND data type (5 === '5' is false).";
+
+            if (text.includes("speech") || text.includes("voice") || text.includes("audio") || text.includes("speak")) {
+                return `PHP runs on the server, so it does not have a built-in browser "speech" function by itself — instead, speech in web apps works in two ways:
+1. Text-to-Speech in Browser (Web Speech API): JavaScript uses speechSynthesis.speak(new SpeechSynthesisUtterance("Hello from PHP")) to speak text aloud.
+2. Voice / Audio File Handling in PHP: Users record audio in the browser (MediaRecorder) and send the audio file via $_FILES to PHP to save or send to a Speech-to-Text API.`;
+            }
+            if (text.includes("operator") || text.includes("===") || text.includes("==") || text.includes("arithmetic") || text.includes("logical")) {
+                return `In PHP, operators perform actions on values and variables:
+• Arithmetic (+, -, *, /, %): e.g., 10 % 3 gives remainder 1.
+• Comparison: == compares value only (5 == "5" is true), while === compares both value and data type (5 === "5" is false).
+• Logical: && (both true), || (at least one true), ! (reverses boolean).`;
+            }
+            if (text.includes("variable") || text.includes("essential") || text.includes("php tag") || text.includes("echo")) {
+                return `PHP essentials:
+• Write PHP inside <?php ... ?> tags.
+• Variables begin with $, e.g. $name = "Roshini";.
+• Output text with echo "Hello"; or print "Hello";.`;
+            }
+            if (text.includes("if") || text.includes("else") || text.includes("loop") || text.includes("for") || text.includes("while") || text.includes("switch")) {
+                return `Flow control in PHP lets you make decisions and repeat tasks:
+• if / elseif / else and switch run code based on conditions.
+• for, while, do-while, and foreach repeat blocks (use foreach for arrays).`;
+            }
+            if (text.includes("string")) {
+                return `Strings in PHP hold text inside 'single' or "double" quotes (double quotes parse $variables inside text). Useful functions: strlen($s), str_word_count($s), strrev($s), strpos($s, "word").`;
             }
             if (text.includes("array")) {
-                return "PHP supports Indexed arrays ($arr = [1, 2]), Associative arrays ($arr = ['name' => 'PHP']), and Multidimensional arrays. Use foreach ($arr as $key => $val) to loop through them.";
+                return `PHP has three main array types:
+• Indexed: $colors = ["Red", "Blue"]; ($colors[0] is "Red").
+• Associative: $student = ["name" => "Roshini", "year" => 3]; ($student["name"]).
+• Multidimensional: arrays inside arrays, looped easily using foreach.`;
             }
-            if (text.includes("post") || text.includes("get")) {
-                return "Use $_POST when sending sensitive or form data in the request body, and $_GET when passing non-sensitive parameters via the URL query string.";
+            if (text.includes("function")) {
+                return `Create a PHP function using:
+function greet($name) {
+  return "Welcome, " . $name;
+}
+echo greet("Learner");`;
             }
-            if (text.includes("session") || text.includes("cookie")) {
-                return "Sessions store user data securely on the server (requires session_start()), whereas Cookies store small data pieces in the user's browser using setcookie().";
+            if (text.includes("post") || text.includes("get") || text.includes("form")) {
+                return `Use $_POST when submitting forms/sensitive data in the request body, and $_GET when reading parameters from the URL query string (?id=1). Always sanitize inputs before using them.`;
             }
-            if (text.includes("ajax")) {
-                return "Ajax lets JavaScript send requests to a PHP script in the background and update the webpage dynamically without reloading the entire page.";
+            if (text.includes("class") || text.includes("object") || text.includes("oop") || text.includes("inherit") || text.includes("construct")) {
+                return `In PHP OOP:
+• Define a class with class Car { public $brand; function __construct($brand) { $this->brand = $brand; } }.
+• Create an object with $c = new Car("Toyota");.
+• Use extends for inheritance and public/protected/private for visibility.`;
             }
-            return `Great question about "${q}"! Check the "${syllabus[currentIdx].title}" notes above: break the problem into input, PHP logic/syntax, and output, and test small snippets in your PHP server.`;
+            if (text.includes("file") || text.includes("fopen") || text.includes("database") || text.includes("mysql") || text.includes("pdo")) {
+                return `• File handling: use fopen(), fread(), fwrite(), fclose() or file_get_contents() / file_put_contents().
+• Databases: connect with MySQLi or PDO and execute SQL queries (SELECT, INSERT, UPDATE, DELETE).`;
+            }
+            if (text.includes("session") || text.includes("cookie") || text.includes("ftp")) {
+                return `• Sessions: call session_start(); and store data in $_SESSION on the server.
+• Cookies: call setcookie("user", "Roshini", time() + 3600); and read with $_COOKIE.
+• FTP: use ftp_connect(), ftp_login(), and ftp_put() to transfer files over FTP.`;
+            }
+            if (text.includes("ajax") || text.includes("fetch") || text.includes("json")) {
+                return `Ajax lets JavaScript send a request to a PHP file in the background (using fetch("api.php") or XMLHttpRequest) and update the page without reloading. PHP can return JSON with json_encode().`;
+            }
+            if (text.includes("image") || text.includes("gd") || text.includes("server")) {
+                return `• Drawing images: PHP's GD library lets you create images with imagecreate(), allocate colors, draw text/shapes, and output with imagepng().
+• Server info: $_SERVER gives script name, request method, server software, and paths.`;
+            }
+
+            return `For "${q}" in PHP:
+• Check how "${q}" relates to server-side execution (<?php ... ?>), variables ($var), data flow, or browser interaction.
+• Try a small 5–10 line PHP test script and inspect the output with echo or var_dump().
+• Tip: If you want live AI answers on any custom question, add a Gemini API key under "Connect Gemini API Key" above.`;
         }
 
-        function askAI() {
+        async function askAI() {
             const input = document.getElementById("doubtInput");
+            const btn = document.getElementById("askBtn");
             const question = input.value.trim();
             if (!question) return;
-            const answer = generateSmartAnswer(question);
-            const list = document.getElementById("doubtsList");
-            const item = document.createElement("div");
-            item.className = "doubt-box";
-            item.innerHTML = `<b>Learner Doubt:</b> ${question}<div class="ai-reply"><b>AI Answer:</b> ${answer}</div>`;
-            list.prepend(item);
-            input.value = "";
-        }
 
-        selectUnit(0);
-    </script>
-</body>
-
-</html>
+            btn.disabled = true;
